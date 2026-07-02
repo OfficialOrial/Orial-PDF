@@ -1,0 +1,19 @@
+use tokio::sync::Mutex;
+use crate::services::stirling::StirlingServer;
+use crate::services::stirling::operations;
+use crate::models::ToolResult;
+use crate::commands::OutputDirState;
+use crate::utils::paths;
+
+#[tauri::command]
+pub async fn rotate_pdf(
+    server: tauri::State<'_, Mutex<StirlingServer>>,
+    out_dir: tauri::State<'_, OutputDirState>,
+    input: String, degrees: i16,
+) -> Result<ToolResult, String> {
+    let dir = out_dir.read().map(|d| d.clone()).unwrap_or_else(|_| paths::app_documents_dir().to_string_lossy().to_string());
+    let name = format!("rotated_{}", uuid::Uuid::new_v4());
+    let output = std::path::PathBuf::from(&dir).join(format!("{}.pdf", name)).to_string_lossy().to_string();
+    let _ = std::fs::create_dir_all(&dir);
+    Ok(operations::rotate_pdf(&server, &input, &output, degrees).await)
+}

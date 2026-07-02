@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+*.log
+.DS_Store
+Thumbs.db
+
+# JRE is tracked as jre.zip (LFS), not individual files
+jre/
+src-tauri/jre/
+
+# LibreOffice + Tesseract (tracked as libreoffice.zip via LFS)
+src-tauri/libreoffice/

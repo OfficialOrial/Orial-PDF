@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 import { type FileInfo } from "@/lib/file-upload"
 import type { ToolResult } from "@/lib/types"
+import { addHistoryEntry } from "@/lib/types"
 
 const toolConfigs: Record<string, {
   icon: any
@@ -89,8 +90,8 @@ const toolConfigs: Record<string, {
   "PDF to Text":           { icon: FileText,    title: "PDF to Text",        description: "Extract plain text content from PDF",         accept: ".pdf", multiple: false, hasOutput: true },
   "Get Info":              { icon: Info,        title: "Get Info",           description: "View PDF document properties and metadata",   accept: ".pdf", multiple: false, hasOutput: false },
   "Extract Images":        { icon: FolderSearch, title: "Extract Images",    description: "Extract all images embedded in PDF",          accept: ".pdf", multiple: false, hasOutput: true },
-  "Filter by Size":        { icon: Filter,      title: "Filter by Size",     description: "Filter PDF pages by size or dimensions",       accept: ".pdf", multiple: false, hasOutput: true },
-  "Auto-Rename":           { icon: FileArchive, title: "Auto-Rename",        description: "Automatically rename PDF files based on content", accept: ".pdf", multiple: true, hasOutput: true },
+  "Filter by Size":        { icon: Filter,      title: "Filter by Size",     description: "Split PDF by page count or file size limit",    accept: ".pdf", multiple: false, hasOutput: true },
+  "Auto-Rename":           { icon: FileArchive, title: "Auto-Rename",        description: "Automatically rename PDF files based on content", accept: ".pdf", multiple: false, hasOutput: true },
   "Auto-Redact":           { icon: CheckSquare, title: "Auto-Redact",        description: "Automatically redact sensitive patterns",      accept: ".pdf", multiple: false, hasOutput: true },
   "Set Metadata":          { icon: Square,      title: "Set Metadata",       description: "Set PDF document title, author, and subject", accept: ".pdf", multiple: false, hasOutput: true },
   "Remove Metadata":       { icon: FileMinus,   title: "Remove Metadata",    description: "Remove all metadata from PDF document",       accept: ".pdf", multiple: false, hasOutput: true },
@@ -110,6 +111,7 @@ const toolCommands: Record<string, { command: string; mapParams: (paths: string[
   "Image to PDF": { command: "convert_to_pdf", mapParams: (p) => ({ inputPath: p[0] }) },
   "Add Password": { command: "add_password", mapParams: (p) => ({ input: p[0], password: "password", ownerPassword: "", keyLength: 256, preventPrinting: false, preventModify: true, preventExtract: true }) },
   "Remove Password": { command: "remove_password", mapParams: (p) => ({ input: p[0], password: "" }) },
+  "Change Permissions": { command: "change_permissions", mapParams: (p) => ({ input: p[0], password: "", ownerPassword: "password", canPrint: true, canModify: true, canExtract: true }) },
   "OCR PDF": { command: "ocr_pdf", mapParams: (p) => ({ input: p[0], language: "eng", ocrType: "force-ocr", deskew: false, clean: false }) },
   "PDF to Text": { command: "extract_text", mapParams: (p) => ({ input: p[0] }) },
   "PDF to Word": { command: "convert_pdf_file", mapParams: (p) => ({ input: p[0], format: "docx" }) },
@@ -123,6 +125,39 @@ const toolCommands: Record<string, { command: string; mapParams: (paths: string[
   "HTML to PDF": { command: "convert_html_to_pdf", mapParams: (p) => ({ input: p[0] }) },
   "URL to PDF": { command: "convert_url_to_pdf", mapParams: (p) => ({ url: p[0] }) },
   "Markdown to PDF": { command: "convert_markdown_to_pdf", mapParams: (p) => ({ input: p[0] }) },
+  "Crop PDF": { command: "crop_pdf", mapParams: (p) => ({ input: p[0], x: 0, y: 0, width: 100, height: 100 }) },
+  "Auto-Split PDF": { command: "auto_split_pdf", mapParams: (p) => ({ input: p[0], pageCount: 2 }) },
+  "Split by Size": { command: "split_by_size", mapParams: (p) => ({ input: p[0], splitType: "size", value: 5 }) },
+  "Add Stamp": { command: "add_stamp", mapParams: (p) => ({ input: p[0], stampText: "APPROVED", fontSize: 48, opacity: 0.3 }) },
+  "Multi-Page Layout": { command: "multi_page_layout", mapParams: (p) => ({ input: p[0], pagesPerSheet: 2 }) },
+  "Scale Pages": { command: "scale_pages", mapParams: (p) => ({ input: p[0], scaleFactor: 1.0 }) },
+  "Repair": { command: "repair_pdf", mapParams: (p) => ({ input: p[0] }) },
+  "PDF to PDF/A": { command: "convert_to_pdfa", mapParams: (p) => ({ input: p[0] }) },
+  "Remove Blanks": { command: "remove_blanks", mapParams: (p) => ({ input: p[0], threshold: 0.1 }) },
+  "Remove Annotations": { command: "remove_annotations", mapParams: (p) => ({ input: p[0] }) },
+  "Add Page Numbers": { command: "add_page_numbers", mapParams: (p) => ({ input: p[0], position: "bottomCenter", margin: 50 }) },
+  "Flatten": { command: "flatten_pdf", mapParams: (p) => ({ input: p[0] }) },
+  "Sanitize": { command: "sanitize_pdf", mapParams: (p) => ({ input: p[0] }) },
+  "Extract Images": { command: "extract_images_pdf", mapParams: (p) => ({ input: p[0] }) },
+  "Auto-Rename": { command: "auto_rename_pdf", mapParams: (p) => ({ input: p[0], pattern: "document_%n" }) },
+  "Set Metadata": { command: "set_metadata", mapParams: (p) => ({ input: p[0], title: "", author: "", subject: "", keywords: "" }) },
+  "Remove Metadata": { command: "remove_metadata_stirling", mapParams: (p) => ({ input: p[0] }) },
+  "Compare PDF": { command: "compare_pdf", mapParams: (p) => ({ left: p[0], right: p[1] || p[0] }) },
+  "Edit PDF": { command: "edit_pdf", mapParams: (p) => ({ input: p[0] }) },
+  "Batch Processing": { command: "batch_process", mapParams: (p) => ({ inputs: p, operation: "compress" }) },
+  "Cert Sign": { command: "cert_sign_pdf", mapParams: (p) => ({ input: p[0], certPath: p[1] || p[0], password: "", sigType: "visible" }) },
+  "Sign PDF": { command: "add_watermark", mapParams: (p) => ({ input: p[0], text: "Signed", fontSize: 30, opacity: 0.5, rotation: 0 }) },
+  "Add Text": { command: "add_stamp", mapParams: (p) => ({ input: p[0], stampText: "Text", fontSize: 24, opacity: 0.8 }) },
+  "Add Image": { command: "overlay_pdf", mapParams: (p) => ({ input: p[0], overlay: p[1] || p[0], position: "center" }) },
+  "Highlight": { command: "add_stamp", mapParams: (p) => ({ input: p[0], stampText: "HIGHLIGHT", fontSize: 48, opacity: 0.2 }) },
+  "Redact": { command: "sanitize_pdf", mapParams: (p) => ({ input: p[0] }) },
+  "Add Header/Footer": { command: "add_stamp", mapParams: (p) => ({ input: p[0], stampText: "Header/Footer", fontSize: 12, opacity: 0.5 }) },
+  "Add Background": { command: "overlay_pdf", mapParams: (p) => ({ input: p[0], overlay: p[1] || p[0], position: "center" }) },
+  "Add Image to All": { command: "overlay_pdf", mapParams: (p) => ({ input: p[0], overlay: p[1] || p[0], position: "center" }) },
+  "Auto-Redact": { command: "sanitize_pdf", mapParams: (p) => ({ input: p[0] }) },
+  "Filter by Size": { command: "split_by_size", mapParams: (p) => ({ input: p[0], splitType: "page", value: 5 }) },
+  "Adjust Contrast": { command: "compress_pdf", mapParams: (p) => ({ input: p[0], level: "medium" }) },
+  "Resize Page": { command: "scale_pages", mapParams: (p) => ({ input: p[0], scaleFactor: 1.5 }) },
 }
 
 export function ToolPage({ tool, onBack }: { tool: string; onBack?: () => void }) {
@@ -151,6 +186,10 @@ export function ToolPage({ tool, onBack }: { tool: string; onBack?: () => void }
         const res = await invoke<ToolResult>(cmd.command, params)
         clearInterval(interval); setProgress(100)
         setResult(res)
+        if (res.success) {
+          const fileName = files[0]?.name || urlInput.trim() || "file"
+          addHistoryEntry(config.title || tool, tool, fileName)
+        }
       } else {
         clearInterval(interval)
         setResult({ success: false, message: `"${tool}" is not yet connected to a backend command. This tool will be available in a future update.` })

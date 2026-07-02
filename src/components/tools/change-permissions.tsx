@@ -49,14 +49,13 @@ export function ChangePermissions({ onBack }: { onBack?: () => void }) {
     setProcessing(true); setProgress(0); setResult(null)
     const interval = setInterval(() => setProgress((p) => Math.min(p + 15, 90)), 250)
     try {
-      const res = await invoke<ToolResult>("add_password", {
+      const res = await invoke<ToolResult>("change_permissions", {
         input: files[0].path,
-        password: newPassword || currentPassword,
-        ownerPassword: currentPassword,
-        keyLength: getKeyLength(),
-        preventPrinting: !restrictPrinting,
-        preventModify: !restrictEditing,
-        preventExtract: !restrictCopying,
+        password: currentPassword,
+        ownerPassword: newPassword || currentPassword,
+        canPrint: !restrictPrinting,
+        canModify: !restrictEditing,
+        canExtract: !restrictCopying,
       })
       clearInterval(interval); setProgress(100)
       setResult(res)

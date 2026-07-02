@@ -72,6 +72,7 @@ pub fn run() {
              commands::add_password,
              commands::remove_password,
              commands::ocr_pdf,
+             commands::ocr_pdf_direct,
              commands::extract_text,
              commands::load_settings,
              commands::save_settings,
@@ -99,6 +100,9 @@ pub fn run() {
              commands::remove_annotations,
              commands::overlay_pdf,
              commands::cert_sign_pdf,
+             commands::batch_process,
+             commands::compare_pdf,
+             commands::edit_pdf,
          ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

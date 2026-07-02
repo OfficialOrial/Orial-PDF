@@ -22,7 +22,7 @@ export function MergePdf({ onBack }: { onBack?: () => void }) {
       setResult(res)
     } catch (e) {
       clearInterval(interval)
-      setResult({ success: false, message: String(e), output_path: null })
+      setResult({ success: false, message: String(e) })
     }
     setProcessing(false)
   }, [files])

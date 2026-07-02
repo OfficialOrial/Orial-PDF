@@ -4,9 +4,10 @@ import type { RecentFile } from "@/lib/use-recent-files"
 interface Props {
   files: RecentFile[]
   onOpenFile: (path: string) => void
+  onRemoveFile?: (path: string) => void
 }
 
-export function RecentFilesPage({ files, onOpenFile }: Props) {
+export function RecentFilesPage({ files, onOpenFile, onRemoveFile }: Props) {
   if (files.length === 0) {
     return (
       <div className="h-full flex items-center justify-center">
@@ -38,7 +39,7 @@ export function RecentFilesPage({ files, onOpenFile }: Props) {
               </div>
               <span className="text-xs text-muted-foreground/50">{file.time}</span>
               <button
-                onClick={(e) => { e.stopPropagation() }}
+                onClick={(e) => { e.stopPropagation(); onRemoveFile?.(file.path) }}
                 className="flex h-7 w-7 items-center justify-center rounded-lg opacity-0 group-hover:opacity-100 hover:bg-secondary transition-all"
               >
                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />

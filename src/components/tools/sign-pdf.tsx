@@ -1,28 +1,59 @@
 import { useState, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { Progress } from "@/components/ui/progress"
 import {
   PenSquare, ArrowLeft, FileText, CheckCircle2, MousePointer2,
-  RotateCcw, Undo2, Upload, Type, Image, Grid3x3
+  RotateCcw, Undo2, Upload, Type, Image, Grid3x3,
+  Download, AlertCircle, FolderOpen
 } from "lucide-react"
 import { openFileDialog, validateFiles } from "@/lib/file-upload"
+import { invoke } from "@tauri-apps/api/core"
+import type { ToolResult } from "@/lib/types"
+import { downloadResult, openResultFolder } from "@/lib/types"
+import type { FileInfo } from "@/lib/file-upload"
 
 export function SignPdf({ onBack }: { onBack?: () => void }) {
   const [activeTab, setActiveTab] = useState<"draw" | "type" | "upload">("draw")
-  const [pdfFile, setPdfFile] = useState<{ name: string } | null>(null)
+  const [pdfFile, setPdfFile] = useState<{ name: string; path: string } | null>(null)
   const [typedText, setTypedText] = useState("")
   const [selectedFont, setSelectedFont] = useState("var(--font-sans)")
   const [placement, setPlacement] = useState<string | null>(null)
   const [pageRange, setPageRange] = useState("all")
+  const [processing, setProcessing] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [result, setResult] = useState<ToolResult | null>(null)
 
   const handleOpenPdf = useCallback(async () => {
     const { files: newFiles, cancelled } = await openFileDialog({ multiple: false, accept: ".pdf" })
     if (cancelled) return
     const { files: valid } = validateFiles(newFiles, [], ["pdf"])
-    if (valid.length > 0) setPdfFile({ name: valid[0].name })
+    if (valid.length > 0) setPdfFile({ name: valid[0].name, path: valid[0].path })
   }, [])
 
+  const signatureText = activeTab === "type" ? typedText : activeTab === "upload" ? "Signature" : "Signed"
   const hasSignature = activeTab === "type" ? typedText.trim().length > 0 : true
+
+  const handleApplySignature = async () => {
+    if (!pdfFile || !hasSignature) return
+    setProcessing(true); setProgress(0); setResult(null)
+    const interval = setInterval(() => setProgress((p) => Math.min(p + 15, 90)), 250)
+    try {
+      const res = await invoke<ToolResult>("add_watermark", {
+        input: pdfFile.path,
+        text: signatureText,
+        fontSize: 36,
+        opacity: 0.6,
+        rotation: 0,
+      })
+      clearInterval(interval); setProgress(100)
+      setResult(res)
+    } catch (e) {
+      clearInterval(interval)
+      setResult({ success: false, message: String(e) })
+    }
+    setProcessing(false)
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -130,8 +161,9 @@ export function SignPdf({ onBack }: { onBack?: () => void }) {
               size="sm"
               className="w-full mt-4 gap-1.5 text-xs h-8 shadow-sm"
               disabled={!hasSignature}
+              onClick={() => setPlacement(placement || "bottom-right")}
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />Add to Document
+              <CheckCircle2 className="h-3.5 w-3.5" />Use Signature
             </Button>
           </div>
 
@@ -240,13 +272,27 @@ export function SignPdf({ onBack }: { onBack?: () => void }) {
       <div className="flex items-center justify-between border-t border-border bg-card px-6 py-3 shrink-0">
         <div className="flex items-center gap-2 text-[10px] text-muted-foreground/60">
           <MousePointer2 className="h-3 w-3" />
-          <span>{pdfFile ? "Select a placement position on the left" : "Open a PDF to get started"}</span>
+          <span>{result ? (result.success ? "Signature applied" : "Failed") : pdfFile ? "Ready to apply signature" : "Open a PDF to get started"}</span>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="lg" className="gap-1.5">Cancel</Button>
-          <Button variant="default" size="lg" className="gap-1.5 shadow-sm" disabled={!pdfFile || !hasSignature}>
-            <CheckCircle2 className="h-4 w-4" />Apply Signature
-          </Button>
+        <div className="flex items-center gap-3">
+          {processing && <Progress value={progress} className="h-1.5 w-24" />}
+          {result && result.success && result.outputPath && (
+            <>
+              <Button variant="outline" size="xs" onClick={() => downloadResult(result.outputPath!)}><Download className="h-3 w-3" />Download</Button>
+              <Button variant="outline" size="xs" onClick={() => openResultFolder(result.outputPath!)}><FolderOpen className="h-3 w-3" />Open Folder</Button>
+            </>
+          )}
+          {!processing && !result && (
+            <>
+              <Button variant="outline" size="lg" className="gap-1.5" onClick={() => { setPdfFile(null); setResult(null); setPlacement(null) }}>Cancel</Button>
+              <Button variant="default" size="lg" className="gap-1.5 shadow-sm" disabled={!pdfFile || !hasSignature} onClick={handleApplySignature}>
+                <CheckCircle2 className="h-4 w-4" />Apply Signature
+              </Button>
+            </>
+          )}
+          {result && (
+            <Button variant="default" size="sm" onClick={() => { setResult(null); setPdfFile(null); setPlacement(null) }}>Clear</Button>
+          )}
         </div>
       </div>
     </div>

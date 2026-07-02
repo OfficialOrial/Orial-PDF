@@ -27,7 +27,7 @@ export function AppShell() {
   const [activeTabId, setActiveTabId] = useState<string | null>(null)
   const [serverOk, setServerOk] = useState(false)
 
-  const { files: recentFiles, addFile: addRecentFile } = useRecentFiles()
+  const { files: recentFiles, addFile: addRecentFile, removeFile: removeRecentFile } = useRecentFiles()
 
   useEffect(() => {
     let cancelled = false
@@ -147,7 +147,7 @@ export function AppShell() {
       case "Settings": return <SettingsPage />
       case "All Tools": return <AllTools onSelectTool={(t) => openTool(t)} />
       case "PDF Viewer": return <PdfView initialFile={data} />
-      case "Recent Files": return <RecentFilesPage files={recentFiles} onOpenFile={(p) => { addRecentFile(p); openTool("PDF Viewer", "PDF Viewer", p) }} />
+      case "Recent Files": return <RecentFilesPage files={recentFiles} onOpenFile={(p) => { addRecentFile(p); openTool("PDF Viewer", "PDF Viewer", p) }} onRemoveFile={removeRecentFile} />
       case "Favourite": return <FavouritesPage onOpenFile={(p) => { addRecentFile(p); openTool("PDF Viewer", "PDF Viewer", p) }} />
       case "History": return <HistoryPage />
       case "Design System": return <div className="p-8 text-muted-foreground">Design System</div>

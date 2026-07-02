@@ -199,8 +199,8 @@ export function FileUpload({
                       index={i}
                       total={files.length}
                       showReorder={showReorder}
-                      onMoveUp={moveFile}
-                      onMoveDown={moveFile}
+                      onMoveUp={(i) => moveFile(i, "up")}
+                      onMoveDown={(i) => moveFile(i, "down")}
                       onRemove={removeFile}
                     />
                   ))}

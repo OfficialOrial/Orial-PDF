@@ -5,6 +5,22 @@ export interface ToolResult {
   error?: string | null
 }
 
+export function addHistoryEntry(action: string, tool: string, file: string) {
+  try {
+    const raw = localStorage.getItem("orial-pdf-history") || "[]"
+    const entries = JSON.parse(raw)
+    entries.unshift({
+      action,
+      tool,
+      file,
+      time: new Date().toLocaleString(),
+      timestamp: Date.now(),
+    })
+    if (entries.length > 100) entries.length = 100
+    localStorage.setItem("orial-pdf-history", JSON.stringify(entries))
+  } catch { /* ignore */ }
+}
+
 export function simulateProgress(
   setProgress: (p: number | ((prev: number) => number)) => void,
   setResult: (r: ToolResult | null) => void,

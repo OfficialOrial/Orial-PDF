@@ -73,9 +73,14 @@ export function SettingsPage() {
       if (s.theme) { setThemeValue(s.theme); if ((s.theme === "Dark") !== (theme === "dark")) toggleTheme() }
       if (s.compact_mode !== undefined) setCompact(s.compact_mode)
     }).catch(() => {})
-    invoke<{ status: string; port: number }>("get_engine_diagnostics").then((d) => {
-      setEngineStatus(typeof d.status === "object" ? "Running" : String(d.status))
-      setEnginePort(d.port)
+    invoke<any>("get_engine_diagnostics").then((d) => {
+      const status = typeof d.status === "object"
+        ? "Running"
+        : typeof d.status === "string"
+          ? d.status
+          : "Unknown"
+      setEngineStatus(status)
+      setEnginePort(d.port || 0)
     }).catch(() => setEngineStatus("offline"))
   }, [])
 

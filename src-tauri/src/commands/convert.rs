@@ -18,6 +18,15 @@ pub async fn convert_to_pdf(
     let name = format!("{}_{}", stem, uuid::Uuid::new_v4());
     let output = std::path::PathBuf::from(&dir).join(format!("{}.pdf", name)).to_string_lossy().to_string();
     let _ = std::fs::create_dir_all(&dir);
+
+    let soffice = server.lock().await.soffice_path();
+    if let Some(ref p) = soffice {
+        let result = convert_with_libreoffice(&input_path, &output, p);
+        if result.success {
+            return Ok(result);
+        }
+    }
+
     Ok(operations::convert_to_pdf(&server, &input_path, &output).await)
 }
 
@@ -45,17 +54,21 @@ pub async fn convert_pdf_file(
     let output = std::path::PathBuf::from(&dir).join(format!("{}.{}", prefix, ext)).to_string_lossy().to_string();
     let _ = std::fs::create_dir_all(&dir);
 
-    let libreoffice_formats = ["docx", "pptx", "xlsx", "html", "xml", "epub", "text"];
+    let libreoffice_formats = ["docx", "pptx", "xlsx", "html", "xml", "epub", "text", "csv"];
     if libreoffice_formats.contains(&format.as_str()) {
         let soffice = server.lock().await.soffice_path();
         match soffice {
             Some(ref p) => Ok(convert_with_libreoffice(&input, &output, p)),
             None => Err("LibreOffice not found. Please ensure LibreOffice is bundled correctly.".to_string()),
         }
+    } else if format.as_str() == "markdown" {
+        let soffice = server.lock().await.soffice_path();
+        match soffice {
+            Some(ref p) => Ok(crate::services::libreoffice::converter::convert_markdown_to_pdf(&input, &output, p)),
+            None => Err("LibreOffice not found for Markdown conversion.".to_string()),
+        }
     } else {
         let (endpoint, file_param) = match format.as_str() {
-            "csv" => ("convert/pdf/csv", "fileInput"),
-            "markdown" => ("convert/pdf/markdown", "fileInput"),
             "tiff" => ("convert/pdf/img", "fileInput"),
             "imagezip" => ("convert/pdf/img", "fileInput"),
             _ => return Err(format!("Unsupported format: {}", format)),
